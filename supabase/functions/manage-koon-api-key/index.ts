@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     if (!data?.length) return json({ error: 'The KOON settings could not be saved' }, 500);
     return json(await read());
   } catch (error) {
-    console.error('KOON settings operation failed:', error instanceof Error ? error.message : 'Unknown error');
-    return json({ error: error instanceof Error ? error.message : 'KOON settings operation failed' }, 500);
+    console.error('KOON settings operation failed:', error instanceof Error ? error.message : (error as any)?.message ?? 'Unknown error');
+    return json({ error: error instanceof Error ? error.message : (error as any)?.message ?? 'KOON settings operation failed' }, 500);
   }
 });
