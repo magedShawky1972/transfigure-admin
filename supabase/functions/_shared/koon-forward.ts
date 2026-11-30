@@ -64,12 +64,16 @@ export async function forwardToKoon(
   let result: KoonResult;
   try {
     const { data: settings, error: settingsError } = await client.from('koon_settings')
-      .select('api_key')
+      .select('environment, test_api_key, production_api_key')
       .eq('id', true)
       .maybeSingle();
     if (settingsError) throw settingsError;
-    configuredKey = typeof settings?.api_key === 'string' ? settings.api_key.trim() : '';
-    if (configuredKey) keySource = 'settings';
+    const environment = settings?.environment === 'production' ? 'production' : 'test';
+    const activeKey = environment === 'production' ? settings?.production_api_key : settings?.test_api_key;
+    configuredKey = typeof activeKey === 'string' ? activeKey.trim() : '';
+    keySource = configuredKey ? `${environment} key` : 'test connection';
+    // Production must never fall back to the test connection.
+    if (environment === 'production' && !configuredKey) throw new Error('KOON Production is selected but no Production API key is saved in System Configuration');
     if (!configuredKey && (!gatewayKey || !connectionKey)) throw new Error('KOON API key is not configured in System Configuration');
     const url = configuredKey
       ? `https://koon.sa/api/integrations/branch/v1/${endpoint}`

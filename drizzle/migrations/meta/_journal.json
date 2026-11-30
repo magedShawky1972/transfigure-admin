@@ -176,6 +176,13 @@
       "when": 1795601906149,
       "tag": "0024_add_overtime_late_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796029147447,
+      "tag": "0025_migration",
+      "breakpoints": true
     }
   ]
 }

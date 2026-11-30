@@ -5570,19 +5570,28 @@ export type Database = {
       koon_settings: {
         Row: {
           api_key: string
+          environment: string
           id: boolean
+          production_api_key: string | null
+          test_api_key: string | null
           updated_at: string
           updated_by: string | null
         }
         Insert: {
           api_key: string
+          environment?: string
           id?: boolean
+          production_api_key?: string | null
+          test_api_key?: string | null
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           api_key?: string
+          environment?: string
           id?: boolean
+          production_api_key?: string | null
+          test_api_key?: string | null
           updated_at?: string
           updated_by?: string | null
         }

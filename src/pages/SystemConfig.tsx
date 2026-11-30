@@ -100,6 +100,11 @@ const SystemConfig = () => {
   const [loadingSecrets, setLoadingSecrets] = useState<Record<string, boolean>>({});
   const [koonApiKey, setKoonApiKey] = useState("");
   const [koonKeyConfigured, setKoonKeyConfigured] = useState(false);
+  const [koonEnv, setKoonEnv] = useState<"test" | "production">("test");
+  const [koonKeys, setKoonKeys] = useState<Record<"test" | "production", { configured: boolean; masked: string | null }>>({
+    test: { configured: false, masked: null }, production: { configured: false, masked: null },
+  });
+  const [koonEditEnv, setKoonEditEnv] = useState<"test" | "production">("test");
   const [koonKeyUpdatedAt, setKoonKeyUpdatedAt] = useState<string | null>(null);
   const [loadingKoonKey, setLoadingKoonKey] = useState(true);
   const [savingKoonKey, setSavingKoonKey] = useState(false);
@@ -155,49 +160,56 @@ const SystemConfig = () => {
     return error?.message || fallback;
   };
 
+  const applyKoonSettings = (data: any) => {
+    const env = data?.environment === "production" ? "production" : "test";
+    setKoonEnv(env);
+    setKoonKeys({
+      test: data?.test || { configured: false, masked: null },
+      production: data?.production || { configured: false, masked: null },
+    });
+    setKoonKeyConfigured(Boolean(data?.[env]?.configured));
+    setKoonKeyUpdatedAt(data?.updated_at || null);
+  };
+
   const loadKoonApiKey = async () => {
     setLoadingKoonKey(true);
     try {
       const { data, error } = await supabase.functions.invoke("manage-koon-api-key", { method: "GET" });
       if (error) throw error;
-      setKoonKeyConfigured(Boolean(data?.configured));
-      setKoonKeyUpdatedAt(data?.updated_at || null);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: await getKoonFunctionError(error, "Failed to load KOON API key status"),
-        variant: "destructive",
-      });
+      applyKoonSettings(data);
+      setKoonEditEnv(data?.environment === "production" ? "production" : "test");
+    } catch (error: any) {
+      toast({ title: "Error", description: await getKoonFunctionError(error, "Failed to load KOON settings"), variant: "destructive" });
     } finally {
       setLoadingKoonKey(false);
     }
   };
 
-  const handleSaveKoonApiKey = async () => {
-    if (!koonApiKey.trim()) return;
+  const saveKoonSettings = async (environment: "test" | "production", apiKey?: string) => {
     setSavingKoonKey(true);
     try {
       const { data, error } = await supabase.functions.invoke("manage-koon-api-key", {
         method: "POST",
-        body: { apiKey: koonApiKey.trim() },
+        body: apiKey ? { environment, apiKey } : { environment },
       });
       if (error) throw error;
+      applyKoonSettings(data);
       setKoonApiKey("");
-      setKoonKeyConfigured(true);
-      setKoonKeyUpdatedAt(data?.updated_at || null);
       toast({
-        title: "Success",
-        description: "KOON API key saved. New sends and manual retries will use it.",
+        title: "Saved",
+        description: `KOON is now using ${environment === "production" ? "Production" : "Test"}. New sends, backfill and retries will use this key.`,
       });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: await getKoonFunctionError(error, "Failed to save KOON API key"),
-        variant: "destructive",
-      });
+    } catch (error: any) {
+      toast({ title: "Error", description: await getKoonFunctionError(error, "Failed to save KOON settings"), variant: "destructive" });
     } finally {
       setSavingKoonKey(false);
     }
+  };
+
+  const handleSaveKoonApiKey = async () => {
+    if (!koonApiKey.trim()) return;
+    // Saving a key for an environment also makes it the active one.
+    await saveKoonSettings(koonEditEnv, koonApiKey.trim());
   };
 
   const loadApiKeys = async () => {
@@ -666,39 +678,74 @@ const SystemConfig = () => {
               </div>
             </div>
             <Badge variant={koonKeyConfigured ? "secondary" : "outline"}>
-              {loadingKoonKey ? "Checking..." : koonKeyConfigured ? "Configured" : "Using existing test connection"}
+              {loadingKoonKey ? "Checking..." : `${koonEnv === "production" ? "Production" : "Test"}${koonKeyConfigured ? "" : " (default connection)"}`}
             </Badge>
           </div>
           <CardDescription>
-            Enter either the Test or Production key. All six KOON APIs and manual retries read the saved key on every send.
+            Save Test and Production keys, then switch which one is used. All six KOON APIs, Backfill and retries read the active key on every send.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+            <div>
+              <p className="font-medium">Active environment</p>
+              <p className="text-sm text-muted-foreground">All KOON sends use the {koonEnv === "production" ? "Production" : "Test"} key.</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className={koonEnv === "test" ? "font-semibold" : "text-muted-foreground"}>Test</span>
+              <Switch
+                checked={koonEnv === "production"}
+                disabled={savingKoonKey || loadingKoonKey}
+                onCheckedChange={(checked) => saveKoonSettings(checked ? "production" : "test")}
+                aria-label="Switch KOON between Test and Production"
+              />
+              <span className={koonEnv === "production" ? "font-semibold" : "text-muted-foreground"}>Production</span>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["test", "production"] as const).map((env) => (
+              <div key={env} className="rounded-lg border p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">{env === "test" ? "Test" : "Production"} key</span>
+                  {koonEnv === env && <Badge>Active</Badge>}
+                </div>
+                <p className="mt-1 font-mono text-sm" dir="ltr">
+                  {loadingKoonKey ? "Checking..." : koonKeys[env].configured ? `Saved: ${koonKeys[env].masked}` : "Not saved"}
+                </p>
+              </div>
+            ))}
+          </div>
           <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+            <div className="space-y-2">
+              <Label>Key for</Label>
+              <div className="flex gap-2">
+                {(["test", "production"] as const).map((env) => (
+                  <Button key={env} type="button" size="sm" variant={koonEditEnv === env ? "default" : "outline"} onClick={() => setKoonEditEnv(env)}>
+                    {env === "test" ? "Test" : "Production"}
+                  </Button>
+                ))}
+              </div>
+            </div>
             <div className="flex-1 space-y-2">
-              <Label htmlFor="koon-api-key">New KOON API Key</Label>
+              <Label htmlFor="koon-api-key">New {koonEditEnv === "test" ? "Test" : "Production"} API Key</Label>
               <Input
                 id="koon-api-key"
                 type="password"
                 dir="ltr"
                 autoComplete="new-password"
-                placeholder="Enter Test or Production API key"
+                placeholder={`Enter ${koonEditEnv === "test" ? "Test" : "Production"} API key`}
                 value={koonApiKey}
                 onChange={(event) => setKoonApiKey(event.target.value)}
                 disabled={savingKoonKey || loadingKoonKey}
               />
             </div>
-            <Button
-              onClick={handleSaveKoonApiKey}
-              disabled={savingKoonKey || loadingKoonKey || !koonApiKey.trim()}
-              className="gap-2"
-            >
+            <Button onClick={handleSaveKoonApiKey} disabled={savingKoonKey || loadingKoonKey || !koonApiKey.trim()} className="gap-2">
               {savingKoonKey ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {savingKoonKey ? "Saving..." : "Save KOON Key"}
+              {savingKoonKey ? "Saving..." : "Save & Use Key"}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            For security, the saved key cannot be viewed. Enter a new key to replace it. If no key is saved here, the existing test connection is used.
+            Only the last 4 characters of a saved key are shown. Saving a key makes its environment active. Production never falls back to the Test key.
           </p>
           {koonKeyUpdatedAt && (
             <p className="text-xs text-muted-foreground">
