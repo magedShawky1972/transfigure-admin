@@ -35,6 +35,8 @@ export function buildKoonBody(endpoint: KoonEndpoint, source: Body, saved: Body 
     body.Point = source.Point ?? source.point ?? saved.is_point;
   }
   if (endpoint === 'api-salesline') body.Line_Number = saved.line_number ?? body.Line_Number;
+  // KOON expects active lines as 1: Purple sends Line_Status 0, so relay it as 1.
+  if (endpoint === 'api-salesline' && (body.Line_Status === 0 || body.Line_Status === '0')) body.Line_Status = 1;
   // Preserve the original master-data bit flags, not EDARA's active/suspended text.
   for (const key of Object.keys(body)) if (body[key] === undefined) delete body[key];
   return body;
