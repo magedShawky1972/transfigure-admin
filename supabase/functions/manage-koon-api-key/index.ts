@@ -44,7 +44,18 @@ Deno.serve(async (req) => {
 
     if (req.method === 'GET') return json(await read());
 
-    const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+    const raw = await req.json().catch(() => null);
+    if (raw && (raw.reveal === 'test' || raw.reveal === 'production')) {
+      // Admin-only, on-demand reveal of a saved key for the System Configuration show icon.
+      const { data, error } = await supabaseAdmin.from('koon_settings')
+        .select('test_api_key, production_api_key').eq('id', true).maybeSingle();
+      if (error) throw error;
+      const key = raw.reveal === 'production' ? data?.production_api_key : data?.test_api_key;
+      if (!key) return json({ error: 'No key saved for this environment' }, 404);
+      return json({ apiKey: key });
+    }
+
+    const parsed = BodySchema.safeParse(raw);
     if (!parsed.success) return json({ error: 'Enter a valid KOON API key (at least 20 characters, no spaces)' }, 400);
     const { environment, apiKey } = parsed.data;
     const current = await read();

@@ -104,6 +104,18 @@ const SystemConfig = () => {
   const [koonKeys, setKoonKeys] = useState<Record<"test" | "production", { configured: boolean; masked: string | null }>>({
     test: { configured: false, masked: null }, production: { configured: false, masked: null },
   });
+  const [revealedKoon, setRevealedKoon] = useState<Partial<Record<"test" | "production", string>>>({});
+  const [showKoonInput, setShowKoonInput] = useState(false);
+  const toggleRevealKoon = async (env: "test" | "production") => {
+    if (revealedKoon[env]) { setRevealedKoon((r) => ({ ...r, [env]: undefined })); return; }
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-koon-api-key", { method: "POST", body: { reveal: env } });
+      if (error) throw error;
+      setRevealedKoon((r) => ({ ...r, [env]: data?.apiKey }));
+    } catch (error: any) {
+      toast({ title: "Error", description: await getKoonFunctionError(error, "Failed to show KOON API key"), variant: "destructive" });
+    }
+  };
   const [koonEditEnv, setKoonEditEnv] = useState<"test" | "production">("test");
   const [koonKeyUpdatedAt, setKoonKeyUpdatedAt] = useState<string | null>(null);
   const [loadingKoonKey, setLoadingKoonKey] = useState(true);
@@ -195,6 +207,7 @@ const SystemConfig = () => {
       if (error) throw error;
       applyKoonSettings(data);
       setKoonApiKey("");
+      setRevealedKoon({});
       toast({
         title: "Saved",
         description: `KOON is now using ${environment === "production" ? "Production" : "Test"}. New sends, backfill and retries will use this key.`,
@@ -709,9 +722,25 @@ const SystemConfig = () => {
                   <span className="font-medium">{env === "test" ? "Test" : "Production"} key</span>
                   {koonEnv === env && <Badge>Active</Badge>}
                 </div>
-                <p className="mt-1 font-mono text-sm" dir="ltr">
-                  {loadingKoonKey ? "Checking..." : koonKeys[env].configured ? `Saved: ${koonKeys[env].masked}` : "Not saved"}
-                </p>
+                <div className="mt-1 flex items-center gap-2">
+                  <p className="font-mono text-sm break-all flex-1" dir="ltr">
+                    {loadingKoonKey ? "Checking..." : koonKeys[env].configured ? `Saved: ${revealedKoon[env] ?? koonKeys[env].masked}` : "Not saved"}
+                  </p>
+                  {koonKeys[env].configured && (
+                    <>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => toggleRevealKoon(env)}
+                        aria-label={revealedKoon[env] ? "Hide API key" : "Show API key"}>
+                        {revealedKoon[env] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                      {revealedKoon[env] && (
+                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Copy API key"
+                          onClick={() => { navigator.clipboard.writeText(revealedKoon[env]!); toast({ title: "Copied" }); }}>
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -726,18 +755,23 @@ const SystemConfig = () => {
                 ))}
               </div>
             </div>
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-2 relative">
               <Label htmlFor="koon-api-key">New {koonEditEnv === "test" ? "Test" : "Production"} API Key</Label>
               <Input
                 id="koon-api-key"
-                type="password"
+                type={showKoonInput ? "text" : "password"}
                 dir="ltr"
                 autoComplete="new-password"
                 placeholder={`Enter ${koonEditEnv === "test" ? "Test" : "Production"} API key`}
                 value={koonApiKey}
                 onChange={(event) => setKoonApiKey(event.target.value)}
                 disabled={savingKoonKey || loadingKoonKey}
+                className="pr-10"
               />
+              <Button type="button" size="icon" variant="ghost" className="absolute right-0 bottom-0 h-10 w-10"
+                onClick={() => setShowKoonInput((v) => !v)} aria-label={showKoonInput ? "Hide typed key" : "Show typed key"}>
+                {showKoonInput ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </Button>
             </div>
             <Button onClick={handleSaveKoonApiKey} disabled={savingKoonKey || loadingKoonKey || !koonApiKey.trim()} className="gap-2">
               {savingKoonKey ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -745,7 +779,7 @@ const SystemConfig = () => {
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Only the last 4 characters of a saved key are shown. Saving a key makes its environment active. Production never falls back to the Test key.
+            Saved keys show the last 4 characters; use the eye icon to show the full key. Saving a key makes its environment active. Production never falls back to the Test key.
           </p>
           {koonKeyUpdatedAt && (
             <p className="text-xs text-muted-foreground">
