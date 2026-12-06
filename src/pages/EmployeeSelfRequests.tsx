@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getHRChainForPayrollCountry } from "@/lib/hrRouting";
+import { selectDirectManagerAuthority } from "@/lib/employeeRequestRouting";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -453,7 +454,7 @@ const EmployeeSelfRequests = () => {
       let directManagerUserId: string | null = null;
       const { data: targetEmp } = await supabase
         .from('employees')
-        .select('department_id, manager_id')
+        .select('department_id, manager_id, user_id')
         .eq('id', targetEmployeeId)
         .maybeSingle();
 
@@ -468,6 +469,20 @@ const EmployeeSelfRequests = () => {
           .eq('id', targetEmp.manager_id)
           .maybeSingle();
         directManagerUserId = managerEmp?.user_id || null;
+      }
+
+      const employeeDepartmentIds = [targetDepartmentId].filter(Boolean) as string[];
+      const targetUserId = targetEmp?.user_id || (targetEmployeeId === employee.id ? user?.id : null);
+      if (targetUserId) {
+        const { data: departmentMemberships } = await supabase
+          .from('department_members')
+          .select('department_id')
+          .eq('user_id', targetUserId);
+        departmentMemberships?.forEach((membership) => {
+          if (!employeeDepartmentIds.includes(membership.department_id)) {
+            employeeDepartmentIds.push(membership.department_id);
+          }
+        });
       }
       
       const requestData: any = {
@@ -489,15 +504,24 @@ const EmployeeSelfRequests = () => {
         const submitterUserId = user.id;
 
         let directManagerAdminRecord: any = null;
-        if (directManagerUserId && directManagerUserId !== submitterUserId) {
-          const { data: managerAdmin } = await supabase
+        if (directManagerUserId && directManagerUserId !== submitterUserId && employeeDepartmentIds.length > 0) {
+          const { data: managerAuthorities } = await supabase
             .from('department_admins')
-            .select('user_id, admin_order')
-            .eq('department_id', targetDepartmentId)
+            .select('department_id, user_id, admin_order')
+            .in('department_id', employeeDepartmentIds)
             .eq('user_id', directManagerUserId)
-            .eq('approve_employee_request', true)
-            .maybeSingle();
-          directManagerAdminRecord = managerAdmin;
+            .eq('approve_employee_request', true);
+          directManagerAdminRecord = selectDirectManagerAuthority({
+            primaryDepartmentId: targetDepartmentId,
+            directManagerUserId,
+            submitterUserId,
+            employeeDepartmentIds,
+            authorities: managerAuthorities || [],
+          });
+          if (directManagerAdminRecord) {
+            targetDepartmentId = directManagerAdminRecord.department_id;
+            requestData.department_id = targetDepartmentId;
+          }
         }
 
         // Check if the submitter is a department admin (manager) in the TARGET department
