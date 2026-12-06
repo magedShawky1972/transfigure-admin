@@ -2,6 +2,8 @@ export interface DepartmentApprovalAuthority {
   department_id: string;
   user_id: string;
   admin_order: number;
+  approve_employee_request: boolean;
+  is_department_manager: boolean;
 }
 
 interface DirectManagerAuthorityOptions {
@@ -32,7 +34,8 @@ export function selectDirectManagerAuthority({
   const matches = authorities.filter(
     (authority) =>
       authority.user_id === directManagerUserId &&
-      employeeDepartments.has(authority.department_id),
+      employeeDepartments.has(authority.department_id) &&
+      (authority.approve_employee_request || authority.is_department_manager),
   );
 
   return matches.sort((a, b) => {

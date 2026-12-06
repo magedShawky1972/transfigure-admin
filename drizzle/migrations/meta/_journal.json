@@ -190,6 +190,13 @@
       "when": 1796029421854,
       "tag": "0026_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796549486548,
+      "tag": "0027_department_managers_always_approve_employee_requests",
+      "breakpoints": true
     }
   ]
 }

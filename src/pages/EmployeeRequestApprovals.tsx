@@ -129,7 +129,7 @@ const EmployeeRequestApprovals = () => {
     try {
       const [{ data: hrData }, { data: adminData }] = await Promise.all([
         supabase.from('hr_managers').select('id, admin_order, region').eq('user_id', userId).eq('is_active', true).maybeSingle(),
-        supabase.from('department_admins').select('department_id, admin_order').eq('user_id', userId).eq('approve_employee_request', true),
+        supabase.from('department_admins').select('department_id, admin_order').eq('user_id', userId).or('approve_employee_request.eq.true,is_department_manager.eq.true'),
       ]);
 
       if (hrData) {
@@ -259,7 +259,7 @@ const EmployeeRequestApprovals = () => {
           .from('department_admins')
           .select('user_id')
           .eq('department_id', req.department_id)
-          .eq('approve_employee_request', true)
+          .or('approve_employee_request.eq.true,is_department_manager.eq.true')
           .eq('admin_order', req.current_approval_level);
         
         if (admins && admins.length > 0) {
@@ -454,7 +454,7 @@ const EmployeeRequestApprovals = () => {
             }
 
         if (selectedRequest.current_phase === 'manager') {
-          const { data: nextAdmin } = await supabase.from('department_admins').select('admin_order').eq('department_id', selectedRequest.department_id).eq('approve_employee_request', true).gt('admin_order', selectedRequest.current_approval_level).order('admin_order').limit(1);
+          const { data: nextAdmin } = await supabase.from('department_admins').select('admin_order').eq('department_id', selectedRequest.department_id).or('approve_employee_request.eq.true,is_department_manager.eq.true').gt('admin_order', selectedRequest.current_approval_level).order('admin_order').limit(1);
           if (nextAdmin && nextAdmin.length > 0) {
             await supabase.from('employee_requests').update({ 
               ...updateData,
@@ -587,7 +587,7 @@ const EmployeeRequestApprovals = () => {
             .from('department_admins')
             .select('user_id, admin_order')
             .eq('department_id', request.department_id)
-            .eq('approve_employee_request', true)
+            .or('approve_employee_request.eq.true,is_department_manager.eq.true')
             .order('admin_order')
         : { data: hrChain };
 

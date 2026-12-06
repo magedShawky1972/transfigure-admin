@@ -507,10 +507,9 @@ const EmployeeSelfRequests = () => {
         if (directManagerUserId && directManagerUserId !== submitterUserId && employeeDepartmentIds.length > 0) {
           const { data: managerAuthorities } = await supabase
             .from('department_admins')
-            .select('department_id, user_id, admin_order')
+            .select('department_id, user_id, admin_order, approve_employee_request, is_department_manager')
             .in('department_id', employeeDepartmentIds)
-            .eq('user_id', directManagerUserId)
-            .eq('approve_employee_request', true);
+            .eq('user_id', directManagerUserId);
           directManagerAdminRecord = selectDirectManagerAuthority({
             primaryDepartmentId: targetDepartmentId,
             directManagerUserId,
@@ -530,7 +529,7 @@ const EmployeeSelfRequests = () => {
           .select('user_id, admin_order')
           .eq('department_id', targetDepartmentId)
           .eq('user_id', submitterUserId)
-          .eq('approve_employee_request', true)
+          .or('approve_employee_request.eq.true,is_department_manager.eq.true')
           .maybeSingle();
 
         if (directManagerAdminRecord) {
@@ -546,7 +545,7 @@ const EmployeeSelfRequests = () => {
             .from('department_admins')
             .select('user_id, admin_order')
             .eq('department_id', targetDepartmentId)
-            .eq('approve_employee_request', true)
+            .or('approve_employee_request.eq.true,is_department_manager.eq.true')
             .gt('admin_order', submitterAdminRecord.admin_order)
             .order('admin_order')
             .limit(1);
@@ -572,7 +571,7 @@ const EmployeeSelfRequests = () => {
             .from('department_admins')
             .select('user_id, admin_order')
             .eq('department_id', targetDepartmentId)
-            .eq('approve_employee_request', true)
+            .or('approve_employee_request.eq.true,is_department_manager.eq.true')
             .order('admin_order');
 
           if (deptAdmins && deptAdmins.length > 0) {
