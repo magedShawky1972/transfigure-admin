@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getHRChainForPayrollCountry } from "@/lib/hrRouting";
 import { selectDirectManagerAuthority } from "@/lib/employeeRequestRouting";
+import { hasMonthlyRequestAllowance, isMonthlyLimitedRequest, monthlyRequestBounds, MONTHLY_REQUEST_LIMIT_MESSAGE } from "@/lib/monthlyRequestLimit";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -430,6 +431,11 @@ const EmployeeSelfRequests = () => {
   const handleSubmit = async () => {
     if (!employee) return;
 
+    if (isMonthlyLimitedRequest(selectedType) && !delayDate) {
+      toast({ title: 'Date required', description: 'Select a date for the Delay or Early Leave request.', variant: 'destructive' });
+      return;
+    }
+
     // Validate mandatory attachment for sick_leave and expense_refund
     if (requiresAttachment(selectedType) && !attachmentUrl) {
       toast({
@@ -448,6 +454,20 @@ const EmployeeSelfRequests = () => {
       
       // Get the current user
       const { data: { user } } = await supabase.auth.getUser();
+
+      if (isMonthlyLimitedRequest(selectedType) && delayDate) {
+        const { start, end } = monthlyRequestBounds(format(delayDate, 'yyyy-MM-dd'));
+        const { count, error: countError } = await supabase
+          .from('employee_requests')
+          .select('id', { count: 'exact', head: true })
+          .eq('employee_id', targetEmployeeId)
+          .in('request_type', ['delay', 'early_leave'])
+          .not('status', 'in', '(rejected,cancelled)')
+          .gte('delay_date', start)
+          .lt('delay_date', end);
+        if (countError) throw countError;
+        if (!hasMonthlyRequestAllowance(count ?? 0)) throw new Error(MONTHLY_REQUEST_LIMIT_MESSAGE);
+      }
 
       // Get the target employee's department and direct manager (important when HR submits for another dept)
       let targetDepartmentId = employee.department_id;
@@ -870,6 +890,12 @@ const EmployeeSelfRequests = () => {
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+
+            {isMonthlyLimitedRequest(selectedType) && (
+              <div role="note" className="rounded-md border bg-muted p-3 text-sm text-muted-foreground">
+                Monthly allowance: 2 combined Delay and Early Leave requests per employee, based on the requested date’s calendar month. Pending and approved requests count; rejected and cancelled requests do not.
               </div>
             )}
 

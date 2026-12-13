@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Employee Delay and Early Leave requests share a per-employee calendar-month allowance enforced by a row-locking database trigger; client preflight is advisory, and approval-only updates preserve existing requests so RLS or simultaneous submissions cannot bypass the limit.
+
 - The Auth page handles managed PASSWORD_RECOVERY sessions with the existing password-change form; receiving recovery links must not enable self-service or custom email sending.
 
 - Original Orders Breakdown filters operate on loaded original lines using the same catalog resolver as displayed identifiers; all column criteria combine before grouping and totals so visible rows and amounts agree.
