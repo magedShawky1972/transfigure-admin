@@ -67,6 +67,18 @@ const Auth = () => {
     password: z.string().min(6, "Password must be at least 6 characters").max(100),
   });
 
+  // Receive managed recovery links without enabling self-service email sends.
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        setEmail(session.user.email || "");
+        setShowForgotPassword(false);
+        setStep("change-password");
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
   // Check system state on mount and handle URL parameters
   useEffect(() => {
     checkSystemState();

@@ -1,5 +1,7 @@
 # Architecture rules
 
+- The Auth page handles managed PASSWORD_RECOVERY sessions with the existing password-change form; receiving recovery links must not enable self-service or custom email sending.
+
 - Original Orders Breakdown filters operate on loaded original lines using the same catalog resolver as displayed identifiers; all column criteria combine before grouping and totals so visible rows and amounts agree.
 
 - Sync Orders to Odoo and its Sajel sender share the order-body builder in the edge `_shared` directory so previews, audit bodies, and outgoing requests keep the same root header and attribute ordering.
