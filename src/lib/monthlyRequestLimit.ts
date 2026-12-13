@@ -1,7 +1,7 @@
 export const MONTHLY_DELAY_EARLY_LEAVE_LIMIT = 2;
 
 export const MONTHLY_REQUEST_LIMIT_MESSAGE =
-  'Monthly limit reached: only 2 combined Delay and Early Leave requests are allowed per employee per calendar month. Pending and approved requests count; rejected and cancelled requests do not.';
+  'This request exceeds the monthly limit. Only 2 combined Delay and Early Leave requests are allowed per employee per calendar month. Pending and approved requests count; rejected and cancelled requests do not.';
 
 export function isMonthlyLimitedRequest(type: string): boolean {
   return type === 'delay' || type === 'early_leave';

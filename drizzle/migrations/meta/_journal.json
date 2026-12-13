@@ -204,6 +204,13 @@
       "when": 1797146053170,
       "tag": "0028_limit_monthly_delay_early_leave_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797146264587,
+      "tag": "0029_clarify_monthly_request_limit_error",
+      "breakpoints": true
     }
   ]
 }
