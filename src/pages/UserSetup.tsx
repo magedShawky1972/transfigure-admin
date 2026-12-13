@@ -19,6 +19,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandList,
 } from "@/components/ui/command";
 import {
   Popover,
@@ -1417,14 +1418,16 @@ const UserSetup = () => {
               </div>
               
               <div className="space-y-2">
-                <Label>{language === 'ar' ? 'المسمى الوظيفي' : 'Job Position'}</Label>
-                <Popover open={jobPositionOpen} onOpenChange={setJobPositionOpen}>
+                <Label htmlFor="user-job-position">{language === 'ar' ? 'المسمى الوظيفي' : 'Job Position'}</Label>
+                <Popover modal open={jobPositionOpen} onOpenChange={setJobPositionOpen}>
                   <PopoverTrigger asChild>
                     <Button
+                      id="user-job-position"
+                      type="button"
                       variant="outline"
                       role="combobox"
                       aria-expanded={jobPositionOpen}
-                      className="w-full justify-between"
+                      className="w-full justify-between cursor-pointer"
                     >
                       {formData.job_position_id
                         ? jobPositions.find((pos) => pos.id === formData.job_position_id)?.position_name
@@ -1432,13 +1435,15 @@ const UserSetup = () => {
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-full p-0">
+                  <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-h-[var(--radix-popover-content-available-height)] overflow-hidden p-0">
                     <Command shouldFilter={false}>
                       <CommandInput 
+                        aria-label={language === 'ar' ? 'بحث عن المسمى الوظيفي' : 'Search job positions'}
                         placeholder={language === 'ar' ? 'بحث أو إضافة مسمى جديد...' : 'Search or type new position...'} 
                         value={newJobPosition}
                         onValueChange={setNewJobPosition}
                       />
+                      <CommandList className="max-h-[min(240px,calc(var(--radix-popover-content-available-height)-48px))]">
                       <CommandGroup>
                         {jobPositions
                           .filter((position) => 
@@ -1447,6 +1452,7 @@ const UserSetup = () => {
                           .map((position) => (
                             <CommandItem
                               key={position.id}
+                              className="cursor-pointer"
                               value={position.position_name}
                               onSelect={() => {
                                 setFormData({ ...formData, job_position_id: position.id });
@@ -1468,7 +1474,7 @@ const UserSetup = () => {
                           <CommandItem
                             value={newJobPosition}
                             onSelect={handleAddNewJobPosition}
-                            className="bg-primary/10"
+                            className="bg-primary/10 cursor-pointer"
                           >
                             <Plus className="mr-2 h-4 w-4" />
                             {language === 'ar' ? `إضافة "${newJobPosition}"` : `Add "${newJobPosition}"`}
@@ -1478,6 +1484,7 @@ const UserSetup = () => {
                       {jobPositions.length === 0 && !newJobPosition && (
                         <CommandEmpty>{language === 'ar' ? 'لا توجد مسميات وظيفية.' : 'No job positions found.'}</CommandEmpty>
                       )}
+                      </CommandList>
                     </Command>
                   </PopoverContent>
                 </Popover>

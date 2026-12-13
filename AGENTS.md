@@ -1,5 +1,7 @@
 # Architecture rules
 
+- User Setup's shared Add/Edit Job Position picker keeps its search outside a height-bounded CommandList and uses a modal Popover so dialog focus and short viewports cannot hide or block selection.
+
 - Employee Delay and Early Leave requests share a per-employee calendar-month allowance enforced by a row-locking database trigger; client preflight is advisory, and approval-only updates preserve existing requests so RLS or simultaneous submissions cannot bypass the limit.
 
 - The Auth page handles managed PASSWORD_RECOVERY sessions with the existing password-change form; receiving recovery links must not enable self-service or custom email sending.
