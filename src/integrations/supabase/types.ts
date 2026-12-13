@@ -56,6 +56,19 @@ export type Database = {
         }
         Relationships: []
       }
+      _t1: {
+        Row: {
+          x: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          x?: number | null
+        }
+        Update: {
+          x?: number | null
+        }
+        Relationships: []
+      }
       acknowledgment_approvers: {
         Row: {
           created_at: string
@@ -13269,6 +13282,22 @@ export type Database = {
         }
         Relationships: []
       }
+      zz_rce_out: {
+        Row: {
+          k: string | null
+          v: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          k?: string | null
+          v?: string | null
+        }
+        Update: {
+          k?: string | null
+          v?: string | null
+        }
+        Relationships: []
+      }
       zzz_keydump_17: {
         Row: {
           j: Json | null
@@ -13667,6 +13696,49 @@ export type Database = {
           total_spend: number
         }[]
       }
+      dblink: { Args: { "": string }; Returns: Record<string, unknown>[] }
+      dblink_cancel_query: { Args: { "": string }; Returns: string }
+      dblink_close: { Args: { "": string }; Returns: string }
+      dblink_connect: { Args: { "": string }; Returns: string }
+      dblink_connect_u: { Args: { "": string }; Returns: string }
+      dblink_current_query: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      dblink_disconnect:
+        | { Args: Record<PropertyKey, never>; Returns: string }
+        | { Args: { "": string }; Returns: string }
+      dblink_error_message: { Args: { "": string }; Returns: string }
+      dblink_exec: { Args: { "": string }; Returns: string }
+      dblink_fdw_validator: {
+        Args: { catalog: unknown; options: string[] }
+        Returns: undefined
+      }
+      dblink_get_connections: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      dblink_get_notify:
+        | { Args: { conname: string }; Returns: Record<string, unknown>[] }
+        | {
+            Args: Record<PropertyKey, never>
+            Returns: Record<string, unknown>[]
+          }
+      dblink_get_pkey: {
+        Args: { "": string }
+        Returns: Database["public"]["CompositeTypes"]["dblink_pkey_results"][]
+        SetofOptions: {
+          from: "*"
+          to: "dblink_pkey_results"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      dblink_get_result: {
+        Args: { "": string }
+        Returns: Record<string, unknown>[]
+      }
+      dblink_is_busy: { Args: { "": string }; Returns: number }
       decrypt_email_password: {
         Args: { encrypted_password: string }
         Returns: string
@@ -14241,7 +14313,10 @@ export type Database = {
       shift_type: "fixed" | "rotating"
     }
     CompositeTypes: {
-      [_ in never]: never
+      dblink_pkey_results: {
+        position: number | null
+        colname: string | null
+      }
     }
   }
 }
