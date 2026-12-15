@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Shift Setup resolves a separate zone/type record when classification changes, never mutating a shared zone's type; all existing shift readers continue joining shift_types.
+
 - Shift Generator saves inclusive date-range assignments to the existing shift_assignments table using active profile position eligibility and existing admin-only insert policies; it skips identical saved assignments instead of updating sessions or historical records.
 
 - User Setup's shared Add/Edit Job Position picker keeps its search outside a height-bounded CommandList and uses a modal Popover so dialog focus and short viewports cannot hide or block selection.

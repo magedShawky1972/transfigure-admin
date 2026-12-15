@@ -1,3 +1,4 @@
+- [x] Separate Night Sales from Koon Support: restored two Sales shifts to a dedicated zone, prevented shared type updates, passed 10 tests and signed-in live settings/simulated-save checks without changing sessions or assignments.
 - [x] Shift Generator: searchable shift/employee dropdowns, inclusive From–To generation into saved assignments, repeat-generation skip and date validation; 6 tests and signed-in three-day save/readback/cleanup plus phone selection checks passed. Existing calendar/report readers and permissions preserved.
 - [x] Enforce two combined Delay/Early Leave requests per employee per calendar month; 9 unit/routing tests and signed-in form/server checks passed, including approvals, rejected/cancelled replacement, month changes, missing dates and concurrent submissions. Isolated requests removed; existing requests and routing preserved.
 - [x] Income Statement: drilldown grouping By Brand / By Brand Type in Cost Of Sales (and other brand drilldowns)

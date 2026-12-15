@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { resolveShiftZone } from "@/lib/shiftZoneIsolation";
 
 interface ShiftType {
   id: string;
@@ -212,36 +213,46 @@ const ShiftSetup = () => {
 
     setLoading(true);
     try {
+      let shiftTypeId = formData.shift_type_id || null;
+      if (shiftTypeId && formData.shift_type) {
+        const { data: selectedZones, error: zoneError } = await supabase
+          .from("shift_types").select("id, zone_name, type").eq("id", shiftTypeId);
+        if (zoneError) throw zoneError;
+        if (!selectedZones?.[0]) throw new Error('Shift zone is unavailable.');
+        shiftTypeId = await resolveShiftZone(selectedZones[0], formData.shift_type,
+          async name => {
+            const { data, error } = await supabase.from("shift_types")
+              .select("id, zone_name, type").eq("zone_name", name).eq("is_active", true);
+            if (error) throw error;
+            return data?.[0];
+          },
+          async (name, type) => {
+            const { data, error } = await supabase.from("shift_types")
+              .insert({ zone_name: name, type }).select("id, zone_name, type");
+            if (error) throw error;
+            if (!data?.[0]) throw new Error('Unable to save shift zone.');
+            return data[0];
+          });
+      }
       const shiftData = {
         shift_name: formData.shift_name,
         shift_start_time: formData.shift_start_time,
         shift_end_time: formData.shift_end_time,
-        shift_type_id: formData.shift_type_id || null,
+        shift_type_id: shiftTypeId,
         color: formData.color,
         shift_order: formData.shift_order,
       };
 
       let shiftId: string;
 
-      // Update shift type if shift_type_id and shift_type are both provided
-      if (formData.shift_type_id && formData.shift_type) {
-        const { error: typeError } = await supabase
-          .from("shift_types")
-          .update({ type: formData.shift_type })
-          .eq("id", formData.shift_type_id);
-
-        if (typeError) {
-          console.error("Error updating shift type:", typeError);
-        }
-      }
-
       if (editingId) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("shifts")
           .update(shiftData)
-          .eq("id", editingId);
+          .eq("id", editingId).select("id");
 
         if (error) throw error;
+        if (!data?.length) throw new Error('Unable to update this shift.');
         shiftId = editingId;
         toast.success(t("shiftSetup.updatedSuccess"));
       } else {
@@ -297,6 +308,7 @@ const ShiftSetup = () => {
 
       resetForm();
       fetchShifts();
+      fetchShiftTypes();
     } catch (error) {
       console.error("Error saving shift:", error);
       toast.error(t("shiftSetup.errorSaveShift"));
