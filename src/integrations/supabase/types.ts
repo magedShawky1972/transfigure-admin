@@ -12460,6 +12460,46 @@ export type Database = {
         }
         Relationships: []
       }
+      user_creation_logs: {
+        Row: {
+          channel: string | null
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          email: string | null
+          id: string
+          ip_address: string | null
+          source: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          email?: string | null
+          id?: string
+          ip_address?: string | null
+          source?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          channel?: string | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          email?: string | null
+          id?: string
+          ip_address?: string | null
+          source?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_device_activations: {
         Row: {
           activated_at: string

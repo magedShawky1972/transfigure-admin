@@ -33,7 +33,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Pencil, Trash2, Shield, KeyRound, Search, Filter, Check, ChevronsUpDown, Eye, EyeOff, Copy, Link2, FileKey, Loader2, Printer, Mail } from "lucide-react";
+import { Plus, Pencil, Trash2, Shield, KeyRound, Search, Filter, Check, ChevronsUpDown, Eye, EyeOff, Copy, Link2, FileKey, Loader2, Printer, Mail, History } from "lucide-react";
+import { UserCreationLogDialog } from "@/components/UserCreationLogDialog";
 import AvatarSelector from "@/components/AvatarSelector";
 import UserSecurityAccessPrint from "@/components/UserSecurityAccessPrint";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -418,6 +419,7 @@ const UserSetup = () => {
   const [changeEmailValue, setChangeEmailValue] = useState("");
   const [changingEmail, setChangingEmail] = useState(false);
   const [securityPrintProfile, setSecurityPrintProfile] = useState<Profile | null>(null);
+  const [creationLogProfile, setCreationLogProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
     fetchProfiles();
@@ -1930,6 +1932,16 @@ const UserSetup = () => {
                   >
                     <Printer className="h-4 w-4" />
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setCreationLogProfile(profile)}
+                    title={language === 'ar' ? 'سجل إنشاء المستخدم' : 'Creation Log'}
+                    aria-label={language === 'ar' ? 'سجل إنشاء المستخدم' : 'Creation Log'}
+                    className="text-purple-600 hover:text-purple-700"
+                  >
+                    <History className="h-4 w-4" />
+                  </Button>
                 </>
               )}
               <Button
@@ -2231,6 +2243,11 @@ const UserSetup = () => {
           departmentName={securityPrintProfile.default_department_name}
         />
       )}
+      <UserCreationLogDialog
+        userId={creationLogProfile?.user_id ?? null}
+        userName={creationLogProfile?.user_name || creationLogProfile?.email || ""}
+        onClose={() => setCreationLogProfile(null)}
+      />
       {/* Change Email Dialog */}
       <Dialog open={changeEmailOpen} onOpenChange={setChangeEmailOpen}>
         <DialogContent className="sm:max-w-[420px]">

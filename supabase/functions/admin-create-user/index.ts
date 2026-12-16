@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
+import { recordUserCreation } from "../_shared/user-creation-log.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -64,6 +65,7 @@ serve(async (req) => {
     
     let isAuthorized = false;
     let isSysadminSetup = false;
+    let creatorId: string | null = null;
 
     if (sysadminSession === 'true') {
       // Sysadmin session - check if no users exist (initial setup)
@@ -112,6 +114,7 @@ serve(async (req) => {
       }
       
       isAuthorized = true;
+      creatorId = user.id;
     } else {
       return new Response(
         JSON.stringify({ error: 'Authorization header missing' }),
@@ -177,6 +180,14 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    await recordUserCreation(supabaseAdmin, req, {
+      userId: newUser.user.id,
+      email: newUser.user.email ?? email ?? null,
+      source: 'app',
+      channel: isSysadminSetup ? 'Edara initial setup' : 'Edara User Setup',
+      createdBy: creatorId,
+    });
 
     // If this is the first user (sysadmin setup) OR is_admin is true, assign admin role and all permissions
     const shouldMakeAdmin = isSysadminSetup || is_admin === true;

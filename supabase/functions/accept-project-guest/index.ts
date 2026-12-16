@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { recordUserCreation } from "../_shared/user-creation-log.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,7 +20,7 @@ Deno.serve(async (req) => {
 
     const { data: invite, error: invErr } = await supaAdmin
       .from("project_guests")
-      .select("id, project_id, email, role, accepted_at, user_id, projects(name)")
+      .select("id, project_id, email, role, accepted_at, user_id, invited_by, projects(name)")
       .eq("invite_token", token)
       .maybeSingle();
     if (invErr) throw invErr;
@@ -71,6 +72,16 @@ Deno.serve(async (req) => {
         }
       } else {
         userId = created.user?.id || null;
+        if (userId) {
+          // The IP is the guest's, who completed the invitation; the creator is the inviter.
+          await recordUserCreation(supaAdmin, req, {
+            userId,
+            email: invite.email,
+            source: "guest_invite",
+            channel: "Edara project guest invitation",
+            createdBy: (invite as any).invited_by ?? null,
+          });
+        }
       }
       if (!userId) throw new Error("Could not create user");
 

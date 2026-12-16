@@ -211,6 +211,20 @@
       "when": 1797146264587,
       "tag": "0029_clarify_monthly_request_limit_error",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797404576633,
+      "tag": "0030_user_creation_logs",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797404676430,
+      "tag": "0031_close_anonymous_sql_execution",
+      "breakpoints": true
     }
   ]
 }
